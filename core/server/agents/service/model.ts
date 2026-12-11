@@ -84,8 +84,17 @@ function buildModel(provider: string, modelId: string, creds: Creds, env: EnvFn)
       // Azure OpenAI; the model id is the deployment name.
       const baseURL = creds.baseURL ?? env("AZURE_BASE_URL");
       const apiVersion = env("AZURE_API_VERSION");
+      const apiKey = creds.apiKey ?? env("AZURE_API_KEY");
+      const tokenFile = env("AZURE_AD_TOKEN_FILE");
+      // When AZURE_AD_TOKEN_FILE is set (and no apiKey), use Entra ID
+      // token-based auth: read a bearer token from the mounted file on each
+      // request. A host-side helper refreshes the file before it expires.
+      const tokenProvider = !apiKey && tokenFile
+        ? async () => (await Deno.readTextFile(tokenFile)).trim()
+        : undefined;
       return createAzure({
-        apiKey: creds.apiKey ?? env("AZURE_API_KEY"),
+        ...(apiKey ? { apiKey } : {}),
+        ...(tokenProvider ? { tokenProvider } : {}),
         ...(baseURL ? { baseURL } : { resourceName: env("AZURE_RESOURCE_NAME") }),
         ...(apiVersion ? { apiVersion } : {}),
       })(modelId);

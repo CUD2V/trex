@@ -59,6 +59,8 @@ const PASSTHROUGH_ENV = [
   "BEDROCK_OPENAI_BASE_URL",
   // Azure OpenAI (azure/) and Anthropic models in Microsoft Foundry (azure-anthropic/).
   "AZURE_RESOURCE_NAME", "AZURE_API_KEY", "AZURE_BASE_URL", "AZURE_API_VERSION",
+  // Azure AD/Entra ID token file (azure/ with token-based auth instead of api-key).
+  "AZURE_AD_TOKEN_FILE",
   "ANTHROPIC_FOUNDRY_RESOURCE", "ANTHROPIC_FOUNDRY_API_KEY", "ANTHROPIC_FOUNDRY_BASE_URL",
   // Google Cloud Vertex AI (vertex/, vertex-anthropic/, vertex-maas/).
   "GOOGLE_VERTEX_PROJECT", "GOOGLE_VERTEX_LOCATION", "GOOGLE_VERTEX_API_KEY",
