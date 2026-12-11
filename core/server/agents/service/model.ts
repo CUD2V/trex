@@ -92,12 +92,15 @@ function buildModel(provider: string, modelId: string, creds: Creds, env: EnvFn)
       const tokenProvider = !apiKey && tokenFile
         ? async () => (await Deno.readTextFile(tokenFile)).trim()
         : undefined;
+      // Use .chat() — the default azure(model) hits the Responses API, which
+      // is not available on all Azure OpenAI resources. .chat() explicitly
+      // routes to /deployments/{model}/chat/completions.
       return createAzure({
         ...(apiKey ? { apiKey } : {}),
         ...(tokenProvider ? { tokenProvider } : {}),
         ...(baseURL ? { baseURL } : { resourceName: env("AZURE_RESOURCE_NAME") }),
         ...(apiVersion ? { apiVersion } : {}),
-      })(modelId, { useResponsesAPI: false });
+      }).chat(modelId);
     }
     case "azure-anthropic": {
       // Anthropic models in Microsoft Foundry speak the Anthropic Messages API (x-api-key
