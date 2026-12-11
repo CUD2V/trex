@@ -81,25 +81,37 @@ function buildModel(provider: string, modelId: string, creds: Creds, env: EnvFn)
       })(modelId);
     }
     case "azure": {
-      // Azure OpenAI; the model id is the deployment name.
-      const baseURL = creds.baseURL ?? env("AZURE_BASE_URL");
-      const apiVersion = env("AZURE_API_VERSION");
+      // Azure OpenAI — use the OpenAI-compatible provider pointed at the
+      // deployment's Chat Completions endpoint. We bypass @ai-sdk/azure
+      // because its default routing targets the Responses API, which is not
+      // available on all Azure resources, and the .chat() override does not
+      // reliably change the URL in all SDK versions.
+      const resourceName = env("AZURE_RESOURCE_NAME");
+      const apiVersion = env("AZURE_API_VERSION") || "2024-12-01-preview";
       const apiKey = creds.apiKey ?? env("AZURE_API_KEY");
       const tokenFile = env("AZURE_AD_TOKEN_FILE");
-      // When AZURE_AD_TOKEN_FILE is set (and no apiKey), use Entra ID
-      // token-based auth: read a bearer token from the mounted file on each
-      // request. A host-side helper refreshes the file before it expires.
-      const tokenProvider = !apiKey && tokenFile
+      const azureBaseURL = creds.baseURL ?? env("AZURE_BASE_URL") ??
+        `https://${resourceName}.openai.azure.com/openai/deployments/${modelId}`;
+      // Read a fresh Entra token on every request when using token-file auth.
+      const getToken = tokenFile
         ? async () => (await Deno.readTextFile(tokenFile)).trim()
         : undefined;
-      // Use .chat() — the default azure(model) hits the Responses API, which
-      // is not available on all Azure OpenAI resources. .chat() explicitly
-      // routes to /deployments/{model}/chat/completions.
-      return createAzure({
-        ...(apiKey ? { apiKey } : {}),
-        ...(tokenProvider ? { tokenProvider } : {}),
-        ...(baseURL ? { baseURL } : { resourceName: env("AZURE_RESOURCE_NAME") }),
-        ...(apiVersion ? { apiVersion } : {}),
+      return createOpenAI({
+        apiKey: apiKey || "placeholder",
+        baseURL: azureBaseURL,
+        // Wrap fetch to inject Azure's required api-version query param and
+        // token-based auth (Entra ID bearer replaces the OpenAI API-key header).
+        fetch: async (url, init) => {
+          const u = new URL(url as string);
+          u.searchParams.set("api-version", apiVersion);
+          const headers = new Headers(init?.headers);
+          if (getToken) {
+            headers.set("Authorization", `Bearer ${await getToken()}`);
+          } else if (apiKey) {
+            headers.set("api-key", apiKey);
+          }
+          return globalThis.fetch(u.toString(), { ...init, headers });
+        },
       }).chat(modelId);
     }
     case "azure-anthropic": {
