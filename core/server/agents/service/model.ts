@@ -97,8 +97,7 @@ function buildModel(provider: string, modelId: string, creds: Creds, env: EnvFn)
         ...(tokenProvider ? { tokenProvider } : {}),
         ...(baseURL ? { baseURL } : { resourceName: env("AZURE_RESOURCE_NAME") }),
         ...(apiVersion ? { apiVersion } : {}),
-        useResponsesAPI: false,
-      })(modelId);
+      })(modelId, { useResponsesAPI: false });
     }
     case "azure-anthropic": {
       // Anthropic models in Microsoft Foundry speak the Anthropic Messages API (x-api-key
