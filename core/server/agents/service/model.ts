@@ -97,6 +97,7 @@ function buildModel(provider: string, modelId: string, creds: Creds, env: EnvFn)
         ...(tokenProvider ? { tokenProvider } : {}),
         ...(baseURL ? { baseURL } : { resourceName: env("AZURE_RESOURCE_NAME") }),
         ...(apiVersion ? { apiVersion } : {}),
+        useResponsesAPI: false,
       })(modelId);
     }
     case "azure-anthropic": {
